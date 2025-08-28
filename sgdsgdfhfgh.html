@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Game</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Press Start 2P', cursive;
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('https://i.postimg.cc/gkvRMfQp/start-screen.png');
+      background-size: cover;
+      background-position: center;
+      text-align: center;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .overlay::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backdrop-filter: blur(6px);
+      background-color: rgba(0, 0, 0, 0.3);
+      z-index: -1;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #floatingCharacter {
+      width: 100px;
+      height: 100px;
+      animation: float 1.5s ease-in-out infinite;
+      margin-bottom: 20px;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    .game-title {
+      font-size: 55px;
+      color: yellow;
+      text-shadow: 4px 4px green;
+      margin: 10px 0;
+    }
+
+    .motive {
+      font-size: 13px;
+      color: white;
+      margin: 5px 0 20px;
+    }
+
+    button {
+      font-size: 14px;
+      padding: 12px 25px;
+      margin: 10px;
+      font-family: 'Press Start 2P', cursive;
+      border: 2px solid white;
+      background-color: green;
+      color: white;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+    }
+
+    button:hover,
+    button:active {
+      background-color: #55ff55;
+      box-shadow: 0 0 20px 5px rgba(0, 255, 0, 0.8);
+      color: black;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 10px;
+      font-size: 10px;
+      color: white;
+    }
+
+    #scoreDisplay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 15px;
+      color: white;
+      font-family: 'Press Start 2P', cursive;
+      z-index: 5;
+    }
+
+    canvas.blur {
+      filter: blur(5px);
+    }
+
+    #gameoverOverlay {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -30%);
+      text-align: center;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 30px;
+      border-radius: 10px;
+    }
+
+    #gameoverOverlay h1, #gameoverOverlay p {
+      text-shadow: 2px 2px black;
+      color: white;
+    }
+
+    .character-list {
+      display: flex;
+      gap: 30px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .character-item {
+      text-align: center;
+      color: white;
+      font-size: 12px;
+    }
+
+    .character-item img {
+      width: 80px;
+      height: 80px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      border-radius: 8px;
+    }
+
+    .character-item img:hover {
+      border-color: yellow;
+    }
+
+    #startOverlay::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backdrop-filter: blur(5px);
+      background-color: rgba(0, 0, 0, 0.3);
+      z-index: -1;
+    }
+
+    .ripple-container {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .ripple {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      background: rgba(255, 225, 225, 0.3);
+      border-radius: 50%;
+      transform: scale(0);
+      animation: rippleEffect 0.9s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleEffect {
+      to {
+        transform: scale(14);
+        opacity: 0;
+      }
+    }
+
+    #gameLogo {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 80px;
+      height: 80px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    #startOverlay:hover #gameLogo {
+      transform: scale(1.1);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
+    }
+
+    #pauseOverlay button {
+      background-color: green;
+      border-color: white;
+      color: white;
+    }
+
+    #pauseOverlay button:hover {
+      background-color: #88ff88;
+      color: black;
+      box-shadow: 0 0 10px 2px rgba(0, 255, 0, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="scoreDisplay">Loreweaves: 0</div>
+
+  <div id="startOverlay" class="overlay ripple-zone">
+    <img id="gameLogo" src="https://i.ibb.co.com/cXw1DyL2/k-Epxpg3k-400x400.jpg" />
+    <div class="ripple-container"></div>
+    <img id="floatingCharacter" src="" />
+    <h1 class="game-title">Flappy Lamumu</h1>
+    <p class="motive">NO Lamumu LEFT ON THE GROUND</p>
+    <button onclick="startGame()">START</button>
+    <button onclick="showCharacterMenu()">Character</button>
+    <button onclick="showMapMenu()">MAPS</button>
+    <div class="footer">Developed by JACK</div>
+  </div>
+
+  <div id="characterSelectOverlay" class="overlay hidden ripple-zone">
+    <div class="ripple-container"></div>
+    <h2>Select Your Tally</h2>
+    <div class="character-list">
+      <div class="character-item" onclick="selectCharacter(0)">
+        <img src="https://i.ibb.co.com/B5xyND7H/Chat-GPT-Image-Aug-28-2025-03-56-20-PM.png" />
+        <div>Lamumudotxyz</div>
+      </div>
+      <div class="character-item" onclick="selectCharacter(1)">
+        <img src="https://i.ibb.co.com/LdGcVG2z/Gz-Rm-KDx-XEAAXa-Ha.jpg" />
+        <div>Character 2</div>
+      </div>
+      <div class="character-item" onclick="selectCharacter(2)">
+        <img src="https://i.ibb.co.com/LDxfYHTP/Gy-EZVVIWk-AAQi-Z.jpg" />
+        <div>Character 3</div>
+      </div>
+      <div class="character-item" onclick="selectCharacter(3)">
+        <img src="https://i.ibb.co.com/YBXxv8Y1/Gyey-Qf-KWg-AAl-Aci.jpg" />
+        <div>Character 4</div>
+      </div>
+      <div class="character-item" onclick="selectCharacter(4)">
+        <img src="https://i.ibb.co.com/9mzZn9YC/Gyy1-PUo-XQAAvgsj.jpg" />
+        <div>Character 5</div>
+      </div>
+      <div class="character-item" onclick="selectCharacter(5)">
+        <img src="https://i.ibb.co.com/WvDsfmd9/Gz-MNfs-SWo-AAzo-SL.jpg" />
+        <div>Character 6</div>
+      </div>
+      <div class="character-item" onclick="selectCharacter(6)">
+        <img src="https://i.ibb.co.com/B5xyND7H/Chat-GPT-Image-Aug-28-2025-03-56-20-PM.png" />
+        <div>Character 7</div>
+      </div>
+    </div>
+    <button onclick="backToMenu()">BACK</button>
+  </div>
+
+  <div id="mapSelectOverlay" class="overlay hidden ripple-zone">
+    <div class="ripple-container"></div>
+    <h2>Select a Map</h2>
+    <div class="character-list">
+      <div class="character-item" onclick="selectMap(0)">
+        <img src="https://i.ibb.co.com/TxGW1wHB/918aa1225231141-6819ccfc235969ipiop.jpg" />
+        <div>Abstract Vibe</div>
+      </div>
+      <div class="character-item" onclick="selectMap(1)">
+        <img src="https://i.ibb.co.com/J4CBcZ0/rhftjftjgfhjg.jpg" />
+        <div>City Night</div>
+      </div>
+      <div class="character-item" onclick="selectMap(2)">
+        <img src="https://i.ibb.co.com/TxGW1wHB/918aa1225231141-6819ccfc235969ipiop.jpg" />
+        <div>Abstract Vibe 2</div>
+      </div>
+      <div class="character-item" onclick="selectMap(3)">
+        <img src="https://i.ibb.co.com/J4CBcZ0/rhftjftjgfhjg.jpg" />
+        <div>City Night 2</div>
+      </div>
+    </div>
+    <button onclick="backToMenu()">BACK</button>
+  </div>
+
+  <div id="gameoverOverlay" class="overlay hidden ripple-zone">
+    <div class="ripple-container"></div>
+    <h1>Game Over</h1>
+    <p>Lamumu collected: <span id="finalScore">0</span></p>
+    <p>High Score: <span id="highScore">0</span></p>
+    <button onclick="startGame()">Retry</button>
+    <button onclick="goToMenu()">Main Menu</button>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden ripple-zone">
+    <div class="ripple-container"></div>
+    <h1>Paused</h1>
+    <button onclick="resumeGame()">Resume</button>
+    <button onclick="goToMenu()">Main Menu</button>
+    <button id="musicToggleBtn" onclick="toggleMusic()">Music: ON</button>
+    <button id="jumpToggleBtn" onclick="toggleJumpSound()">Jump Sound: ON</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const characterUrls = [
+      "https://i.ibb.co.com/B5xyND7H/Chat-GPT-Image-Aug-28-2025-03-56-20-PM.png", // Lamumudotxyz
+      "https://i.ibb.co.com/LdGcVG2z/Gz-Rm-KDx-XEAAXa-Ha.jpg",                     // Character 2
+      "https://i.ibb.co.com/LDxfYHTP/Gy-EZVVIWk-AAQi-Z.jpg",                     // Character 3
+      "https://i.ibb.co.com/YBXxv8Y1/Gyey-Qf-KWg-AAl-Aci.jpg",                     // Character 4
+      "https://i.ibb.co.com/9mzZn9YC/Gyy1-PUo-XQAAvgsj.jpg",                     // Character 5
+      "https://i.ibb.co.com/WvDsfmd9/Gz-MNfs-SWo-AAzo-SL.jpg",                     // Character 6
+      "https://i.ibb.co.com/B5xyND7H/Chat-GPT-Image-Aug-28-2025-03-56-20-PM.png"  // Character 7 (reused)
+    ];
+    let selectedCharacterIndex = 0;
+    let charImg = new Image();
+    charImg.src = characterUrls[selectedCharacterIndex];
+    document.getElementById("floatingCharacter").src = characterUrls[selectedCharacterIndex];
+
+    const bgUrls = [
+      "https://i.ibb.co.com/TxGW1wHB/918aa1225231141-6819ccfc235969ipiop.jpg",
+      "https://i.ibb.co.com/J4CBcZ0/rhftjftjgfhjg.jpg",
+      "https://i.ibb.co.com/TxGW1wHB/918aa1225231141-6819ccfc235969ipiop.jpg", // Reused
+      "https://i.ibb.co.com/J4CBcZ0/rhftjftjgfhjg.jpg"  // Reused
+    ];
+    let selectedBgIndex = 0;
+    let bgImg = new Image();
+    bgImg.src = bgUrls[selectedBgIndex];
+    const bgFlipped = new Image();
+    bgFlipped.onload = () => {};
+    bgFlipped.src = bgUrls[selectedBgIndex];
+
+    const pipeTopImg = new Image();
+    pipeTopImg.src = "https://i.postimg.cc/HWFWqtVz/top-png.png"; // Kept original
+    const pipeBottomImg = new Image();
+    pipeBottomImg.src = "https://i.postimg.cc/j2w96PTd/bottom-png.png"; // Kept original
+
+    let ribbitSound;
+    function initAudio() {
+      if (!ribbitSound) {
+        ribbitSound = new Audio("https://www.soundjay.com/animals/cow-moo-1.mp3"); // Cow sound
+        ribbitSound.volume = 1;
+      }
+    }
+
+    const bgMusic = new Audio("https://audio.jukehost.co.uk/Q1AONK5s40A38tqtWR3QGyEI6H2PG0LE");
+    bgMusic.loop = true;
+    bgMusic.volume = 0.5;
+
+    let character, pipes, gravity, lift, score, highScore = 0;
+    let gameRunning = false;
+    let paused = false;
+    let musicOn = true;
+    let jumpSoundOn = true;
+
+    let bgScrollX = 0;
+    let bgPattern = [];
+    const bgSpeed = 1;
+
+    function resetGame() {
+      charImg.src = characterUrls[selectedCharacterIndex];
+      bgImg.src = bgUrls[selectedBgIndex];
+      bgFlipped.src = bgUrls[selectedBgIndex];
+
+      character = {
+        x: canvas.width * 0.2,
+        y: canvas.height / 2,
+        width: 80,
+        height: 80,
+        velocity: 0
+      };
+      pipes = [];
+      gravity = 0.25;
+      lift = -6;
+      score = 0;
+      bgScrollX = 0;
+
+      bgPattern = [];
+      for (let i = 0; i < 10; i++) {
+        bgPattern.push(i % 2 === 0 ? "original" : "flipped");
+      }
+
+      document.getElementById("floatingCharacter").src = characterUrls[selectedCharacterIndex];
+    }
+
+    function startGame() {
+      document.getElementById("startOverlay").classList.add("hidden");
+      document.getElementById("gameoverOverlay").classList.add("hidden");
+      document.getElementById("pauseOverlay")?.classList.add("hidden");
+      document.getElementById("characterSelectOverlay").classList.add("hidden");
+      document.getElementById("mapSelectOverlay").classList.add("hidden");
+      canvas.classList.remove("blur");
+      resetGame();
+      gameRunning = true;
+      paused = false;
+      if (musicOn) bgMusic.play().catch(() => {});
+      animate();
+    }
+
+    function goToMenu() {
+      gameRunning = false;
+      paused = false;
+      bgMusic.pause();
+      bgMusic.currentTime = 0;
+      document.getElementById("startOverlay").classList.remove("hidden");
+      document.getElementById("gameoverOverlay").classList.add("hidden");
+      document.getElementById("pauseOverlay")?.classList.add("hidden");
+      document.getElementById("characterSelectOverlay").classList.add("hidden");
+      document.getElementById("mapSelectOverlay").classList.add("hidden");
+    }
+
+    function togglePause() {
+      if (!gameRunning) return;
+      paused = !paused;
+      if (paused) {
+        document.getElementById("pauseOverlay").classList.remove("hidden");
+        bgMusic.pause();
+      } else {
+        document.getElementById("pauseOverlay").classList.add("hidden");
+        if (musicOn) bgMusic.play().catch(() => {});
+        animate();
+      }
+    }
+
+    function resumeGame() {
+      paused = false;
+      document.getElementById("pauseOverlay").classList.add("hidden");
+      if (musicOn) bgMusic.play().catch(() => {});
+      animate();
+    }
+
+    function toggleMusic() {
+      musicOn = !musicOn;
+      if (musicOn) {
+        bgMusic.play().catch(() => {});
+      } else {
+        bgMusic.pause();
+      }
+      document.getElementById("musicToggleBtn").innerText = `Music: ${musicOn ? "ON" : "OFF"}`;
+    }
+
+    function toggleJumpSound() {
+      jumpSoundOn = !jumpSoundOn;
+      document.getElementById("jumpToggleBtn").innerText = `Jump Sound: ${jumpSoundOn ? "ON" : "OFF"}`;
+    }
+
+    function spawnPipe() {
+      const minHeight = 80;
+      const maxHeight = canvas.height - 250;
+      const gap = 180;
+      const topHeight = Math.floor(Math.random() * (maxHeight - minHeight)) + minHeight;
+
+      pipes.push({
+        x: canvas.width,
+        width: 100,
+        top: topHeight,
+        bottom: canvas.height - (topHeight + gap),
+        passed: false
+      });
+    }
+
+    function drawBackground() {
+      const bgWidth = canvas.width;
+      const bgHeight = canvas.height;
+      let offsetX = -bgScrollX;
+      const totalSegments = bgPattern.length;
+
+      for (let i = 0; i < totalSegments; i++) {
+        const drawImg = bgPattern[i] === "original" ? bgImg : bgFlipped;
+        ctx.save();
+        if (bgPattern[i] === "flipped") {
+          ctx.scale(-1, 1);
+          ctx.drawImage(drawImg, -offsetX - bgWidth, 0, bgWidth, bgHeight);
+        } else {
+          ctx.drawImage(drawImg, offsetX, 0, bgWidth, bgHeight);
+        }
+        ctx.restore();
+        offsetX += bgWidth;
+      }
+
+      bgScrollX += bgSpeed;
+      if (bgScrollX >= bgWidth) {
+        bgScrollX = 0;
+        bgPattern.push(bgPattern.shift());
+      }
+    }
+
+    function drawCharacter() {
+      const centerX = character.x + character.width / 2;
+      const centerY = character.y + character.height / 2;
+      const angle = Math.max(-0.6, Math.min(0.6, character.velocity / 10));
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(angle);
+      ctx.drawImage(charImg, -character.width / 2, -character.height / 2, character.width, character.height);
+      ctx.restore();
+    }
+
+    function drawPipes() {
+      pipes.forEach(pipe => {
+        ctx.drawImage(pipeTopImg, pipe.x, 0, pipe.width, pipe.top);
+        ctx.drawImage(pipeBottomImg, pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+      });
+    }
+
+    function updateGame() {
+      if (!gameRunning || paused) return;
+
+      character.velocity += gravity;
+      character.y += character.velocity;
+
+      if (character.y + character.height >= canvas.height || character.y < 0) {
+        endGame();
+        return;
+      }
+
+      const buffer = 25;
+      const charLeft = character.x + buffer;
+      const charRight = character.x + character.width - buffer;
+      const charTop = character.y + buffer;
+      const charBottom = character.y + character.height - buffer;
+
+      pipes.forEach(pipe => {
+        pipe.x -= 3;
+
+        if (
+          charRight > pipe.x &&
+          charLeft < pipe.x + pipe.width &&
+          (charTop < pipe.top || charBottom > canvas.height - pipe.bottom)
+        ) {
+          endGame();
+          return;
+        }
+
+        if (!pipe.passed && pipe.x + pipe.width < character.x) {
+          pipe.passed = true;
+          score++;
+        }
+      });
+
+      pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+      if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - 250) spawnPipe();
+
+      document.getElementById("scoreDisplay").innerText = `Lamumu: ${score}`;
+    }
+
+    function endGame() {
+      gameRunning = false;
+      bgMusic.pause();
+      bgMusic.currentTime = 0;
+      canvas.classList.add("blur");
+      highScore = Math.max(highScore, score);
+      document.getElementById("finalScore").innerText = score;
+      document.getElementById("highScore").innerText = highScore;
+      document.getElementById("gameoverOverlay").classList.remove("hidden");
+    }
+
+    function animate() {
+      if (!gameRunning || paused) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      drawPipes();
+      drawCharacter();
+      updateGame();
+      requestAnimationFrame(animate);
+    }
+
+    function flap() {
+      if (!gameRunning || paused) return;
+      initAudio();
+      character.velocity = lift;
+      if (ribbitSound && jumpSoundOn) {
+        ribbitSound.currentTime = 0;
+        ribbitSound.play().catch(() => {});
+      }
+    }
+
+    function showCharacterMenu() {
+      document.getElementById("startOverlay").classList.add("hidden");
+      document.getElementById("characterSelectOverlay").classList.remove("hidden");
+    }
+
+    function showMapMenu() {
+      document.getElementById("startOverlay").classList.add("hidden");
+      document.getElementById("mapSelectOverlay").classList.remove("hidden");
+    }
+
+    function backToMenu() {
+      document.getElementById("characterSelectOverlay").classList.add("hidden");
+      document.getElementById("mapSelectOverlay").classList.add("hidden");
+      document.getElementById("startOverlay").classList.remove("hidden");
+    }
+
+    function selectCharacter(index) {
+      selectedCharacterIndex = index;
+      charImg.src = characterUrls[index];
+      document.getElementById("floatingCharacter").src = characterUrls[index];
+      backToMenu();
+    }
+
+    function selectMap(index) {
+      selectedBgIndex = index;
+      bgImg.src = bgUrls[index];
+      bgFlipped.src = bgUrls[index];
+      backToMenu();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp") flap();
+      if (e.code === "Escape") togglePause();
+    });
+    document.addEventListener("touchstart", flap);
+
+    function createRipple(x, y, container) {
+      const ripple = document.createElement('div');
+      ripple.className = 'ripple';
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      container.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 800);
+    }
+
+    function handleRippleEvent(e) {
+      const overlays = document.querySelectorAll('.ripple-zone:not(.hidden)');
+      overlays.forEach(overlay => {
+        const container = overlay.querySelector('.ripple-container');
+        const rect = overlay.getBoundingClientRect();
+        const x = (e.touches?.[0]?.clientX || e.clientX) - rect.left;
+        const y = (e.touches?.[0]?.clientY || e.clientY) - rect.top;
+        createRipple(x, y, container);
+      });
+    }
+
+    ['mousemove', 'touchstart'].forEach(eventType =>
+      document.addEventListener(eventType, handleRippleEvent)
+    );
+
+    const hoverSound = new Audio("https://www.soundjay.com/buttons/sounds/button-30.mp3");
+    hoverSound.volume = 0.1;
+
+    const hoverTargets = document.querySelectorAll("button, .character-item img, .map-item img");
+    hoverTargets.forEach(el => {
+      el.addEventListener("mouseenter", () => {
+        hoverSound.currentTime = 0;
+        hoverSound.play().catch(() => {});
+      });
+    });
+  </script>
+</body>
+</html>
